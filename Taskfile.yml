@@ -17,6 +17,10 @@ tasks:
   db:cli:
     desc: "access db docker compose cli"
     cmd: docker exec -it postgres psql -U {{ .DB_USER }} -d {{ .DB_NAME }}
+  
+  redis:cli:
+    desc: "access redis docker compose cli"
+    cmd: docker exec -it redis redis-cli -a {{ .REDIS_PASSWORD }}
 
   dev:
     desc: "run backend api in dev mode"

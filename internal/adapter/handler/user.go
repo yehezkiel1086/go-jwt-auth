@@ -30,7 +30,9 @@ type updateUserReq struct {
 
 type userRes struct {
 	ID    uint   `json:"id"`
+	Name string `json:"name"`
 	Email string `json:"email"`
+	Role domain.Role `json:"role"`
 }
 
 func (h *UserHandler) CreateUser(c *gin.Context) {
@@ -142,7 +144,9 @@ func (h *UserHandler) DeleteUserByID(c *gin.Context) {
 func toUserRes(user *domain.User) userRes {
 	return userRes{
 		ID:    user.ID,
+		Name: user.Name,
 		Email: user.Email,
+		Role: user.Role,
 	}
 }
 

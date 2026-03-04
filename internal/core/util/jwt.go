@@ -10,21 +10,28 @@ import (
 	"github.com/yehezkiel1086/go-jwt-auth/internal/core/domain"
 )
 
-func GenerateToken(tokenType string, user *domain.User, conf *config.JWT) (string, error) {
-	var signingKey []byte
-	var duration time.Duration
-
+func tokenDuration(tokenType string, conf *config.JWT) ([]byte, time.Duration, error) {
 	switch tokenType {
 	case "access":
-		signingKey = []byte(conf.AccessTokenSecret)
 		d, _ := strconv.Atoi(conf.AccessTokenDuration)
-		duration = time.Duration(d) * time.Minute
+		return []byte(conf.AccessTokenSecret), time.Duration(d) * time.Minute, nil
 	case "refresh":
-		signingKey = []byte(conf.RefreshTokenSecret)
 		d, _ := strconv.Atoi(conf.RefreshTokenDuration)
-		duration = time.Duration(d) * time.Hour * 24
+		return []byte(conf.RefreshTokenSecret), time.Duration(d) * time.Hour * 24, nil
 	default:
-		return "", fmt.Errorf("invalid token type: %s", tokenType)
+		return nil, 0, fmt.Errorf("invalid token type: %s", tokenType)
+	}
+}
+
+func GenerateToken(tokenType string, user *domain.User, conf *config.JWT) (string, error) {
+	token, _, err := GenerateTokenWithTTL(tokenType, user, conf)
+	return token, err
+}
+
+func GenerateTokenWithTTL(tokenType string, user *domain.User, conf *config.JWT) (string, time.Duration, error) {
+	signingKey, duration, err := tokenDuration(tokenType, conf)
+	if err != nil {
+		return "", 0, err
 	}
 
 	claims := &domain.JWTClaims{
@@ -38,7 +45,8 @@ func GenerateToken(tokenType string, user *domain.User, conf *config.JWT) (strin
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
-	return token.SignedString(signingKey)
+	signed, err := token.SignedString(signingKey)
+	return signed, duration, err
 }
 
 func ParseToken(tokenString string, secret string) (*domain.JWTClaims, error) {
